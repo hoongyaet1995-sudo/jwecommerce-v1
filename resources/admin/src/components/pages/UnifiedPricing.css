@@ -103,3 +103,19 @@
 /* Native section owns gutters and spacing because the shared outer container is flush. */
 .jw-unified-pricing .pricing-content{padding:0 36px var(--pricing-space,190px)}
 @container cms-pricing (max-width:809px){.jw-unified-pricing .pricing-content{padding:0 16px var(--pricing-mobile-space,95px)}}
+
+.jw-unified-pricing .plan-included {
+    display: inline-grid;
+    width: 1.5rem;
+    height: 1.5rem;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--pricing-accent, #c1f17d);
+    color: #171a18;
+    font-size: .82rem;
+}
+.jw-unified-pricing .plan-excluded { color: inherit; opacity: .65; }
+.jw-unified-pricing .plan-marketplace-icons { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .5rem; }
+.jw-unified-pricing .plan-marketplace-icons img { width: 28px; height: 28px; object-fit: contain; border-radius: .375rem; }
+
+.jw-unified-pricing .plan-integration-description { display: block; margin-top: .2rem; font-weight: 400; opacity: .75; }

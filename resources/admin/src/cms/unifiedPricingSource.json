@@ -3,9 +3,9 @@
   "plans": [
     {
       "id": "plan-1",
-      "title": "Starter",
+      "title": "Start-Up",
       "description": "Website, commerce and customer support",
-      "price": 299,
+      "price": 220,
       "pricingMode": "amount",
       "pricingLabel": "On request",
       "billingLabel": "/ month",
@@ -28,12 +28,12 @@
       "id": "plan-2",
       "title": "Growth",
       "description": "Starter, plus AI assistance",
-      "price": 399,
+      "price": 520,
       "pricingMode": "amount",
       "pricingLabel": "On request",
       "billingLabel": "/ month",
       "features": [
-        "Everything in Starter",
+        "Everything in Start-Up",
         "Business-aware AI assistance",
         "Human takeover controls",
         "Supported authorized channels",
@@ -52,7 +52,7 @@
       "id": "plan-3",
       "title": "Enterprise",
       "description": "More stores, teams and modules",
-      "pricingMode": "contact",
+      "pricingMode": "amount",
       "pricingLabel": "Let’s talk",
       "billingLabel": "/ month",
       "features": [
@@ -70,7 +70,8 @@
       "monthlyNote": "A project scope built around you",
       "annualNote": "Annual terms and scope by quotation",
       "includesLabel": "Built around your next stage",
-      "planSurface": "paper"
+      "planSurface": "paper",
+      "price": 720
     },
     {
       "id": "plan-4",
@@ -105,29 +106,6 @@
           "id": "row-1",
           "title": "Monthly plan",
           "source": "price",
-          "cells": {
-            "plan-1": {
-              "type": "text",
-              "value": "RM299"
-            },
-            "plan-2": {
-              "type": "text",
-              "value": "RM399"
-            },
-            "plan-3": {
-              "type": "text",
-              "value": "Let’s talk"
-            },
-            "plan-4": {
-              "type": "text",
-              "value": "By scope"
-            }
-          }
-        },
-        {
-          "id": "row-2",
-          "title": "Renewal terms",
-          "source": "renewal",
           "cells": {
             "plan-1": {
               "type": "text",
@@ -303,16 +281,13 @@
           "source": "cells",
           "cells": {
             "plan-1": {
-              "type": "unavailable",
-              "value": "By scope"
+              "type": "unavailable"
             },
             "plan-2": {
-              "type": "unavailable",
-              "value": "By scope"
+              "type": "unavailable"
             },
             "plan-3": {
-              "type": "text",
-              "value": "By scope"
+              "type": "available"
             },
             "plan-4": {
               "type": "text",
@@ -326,16 +301,14 @@
           "source": "cells",
           "cells": {
             "plan-1": {
-              "type": "unavailable",
-              "value": "By scope"
+              "type": "unavailable"
             },
             "plan-2": {
-              "type": "unavailable",
-              "value": "By scope"
+              "type": "unavailable"
             },
             "plan-3": {
               "type": "text",
-              "value": "By scope"
+              "value": "1 seller set"
             },
             "plan-4": {
               "type": "text",
@@ -349,16 +322,13 @@
           "source": "cells",
           "cells": {
             "plan-1": {
-              "type": "unavailable",
-              "value": "By scope"
+              "type": "unavailable"
             },
             "plan-2": {
-              "type": "unavailable",
-              "value": "By scope"
+              "type": "unavailable"
             },
             "plan-3": {
-              "type": "text",
-              "value": "By scope"
+              "type": "available"
             },
             "plan-4": {
               "type": "text",
@@ -372,16 +342,13 @@
           "source": "cells",
           "cells": {
             "plan-1": {
-              "type": "unavailable",
-              "value": "By scope"
+              "type": "unavailable"
             },
             "plan-2": {
-              "type": "unavailable",
-              "value": "By scope"
+              "type": "unavailable"
             },
             "plan-3": {
-              "type": "text",
-              "value": "By scope"
+              "type": "available"
             },
             "plan-4": {
               "type": "text",
@@ -401,16 +368,13 @@
           "source": "cells",
           "cells": {
             "plan-1": {
-              "type": "text",
-              "value": "By scope"
+              "type": "available"
             },
             "plan-2": {
-              "type": "text",
-              "value": "By scope"
+              "type": "available"
             },
             "plan-3": {
-              "type": "text",
-              "value": "By scope"
+              "type": "available"
             },
             "plan-4": {
               "type": "text",
@@ -447,16 +411,13 @@
           "source": "cells",
           "cells": {
             "plan-1": {
-              "type": "text",
-              "value": "By scope"
+              "type": "available"
             },
             "plan-2": {
-              "type": "text",
-              "value": "By scope"
+              "type": "available"
             },
             "plan-3": {
-              "type": "text",
-              "value": "By scope"
+              "type": "available"
             },
             "plan-4": {
               "type": "text",
@@ -476,16 +437,13 @@
           "source": "cells",
           "cells": {
             "plan-1": {
-              "type": "text",
-              "value": "By scope"
+              "type": "available"
             },
             "plan-2": {
-              "type": "text",
-              "value": "By scope"
+              "type": "available"
             },
             "plan-3": {
-              "type": "text",
-              "value": "By scope"
+              "type": "available"
             },
             "plan-4": {
               "type": "text",
@@ -522,16 +480,13 @@
           "source": "cells",
           "cells": {
             "plan-1": {
-              "type": "text",
-              "value": "By scope"
+              "type": "available"
             },
             "plan-2": {
-              "type": "text",
-              "value": "By scope"
+              "type": "available"
             },
             "plan-3": {
-              "type": "text",
-              "value": "By scope"
+              "type": "available"
             },
             "plan-4": {
               "type": "text",

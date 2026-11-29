@@ -119,22 +119,22 @@
     "file": "assets/cms-shell-design-DsQzaQV-.css",
     "src": "C:/xampp/jw-card-numbering-release/public/css/cms-shell-design.css"
   },
-  "_AddSectionModal-BgiO6oQu.js": {
-    "file": "assets/AddSectionModal-BgiO6oQu.js",
+  "_AddSectionModal-Cp2RE8KW.js": {
+    "file": "assets/AddSectionModal-Cp2RE8KW.js",
     "name": "AddSectionModal",
     "imports": [
-      "_PageRuntimeContext-dDLLadeL.js"
+      "_PageRuntimeContext-qtWks0Aq.js"
     ]
   },
-  "_PageRuntimeContext-XljNEDDz.css": {
-    "file": "assets/PageRuntimeContext-XljNEDDz.css",
-    "src": "_PageRuntimeContext-XljNEDDz.css"
+  "_PageRuntimeContext-DTI-nWsy.css": {
+    "file": "assets/PageRuntimeContext-DTI-nWsy.css",
+    "src": "_PageRuntimeContext-DTI-nWsy.css"
   },
-  "_PageRuntimeContext-dDLLadeL.js": {
-    "file": "assets/PageRuntimeContext-dDLLadeL.js",
+  "_PageRuntimeContext-qtWks0Aq.js": {
+    "file": "assets/PageRuntimeContext-qtWks0Aq.js",
     "name": "PageRuntimeContext",
     "css": [
-      "assets/PageRuntimeContext-XljNEDDz.css"
+      "assets/PageRuntimeContext-DTI-nWsy.css"
     ],
     "assets": [
       "assets/453f93ed7666790d-CCdVugut.woff2",
@@ -167,25 +167,25 @@
       "assets/malaysia-proud-CoWH8gQK.png"
     ]
   },
-  "_index-CmBywIZ7.css": {
-    "file": "assets/index-CmBywIZ7.css",
-    "src": "_index-CmBywIZ7.css"
+  "_index-V3_7xD23.css": {
+    "file": "assets/index-V3_7xD23.css",
+    "src": "_index-V3_7xD23.css"
   },
   "src/main.tsx": {
-    "file": "assets/main-BZXlsewO.js",
+    "file": "assets/main-C6iFBZc4.js",
     "name": "main",
     "src": "src/main.tsx",
     "isEntry": true,
     "imports": [
-      "_PageRuntimeContext-dDLLadeL.js",
-      "_AddSectionModal-BgiO6oQu.js"
+      "_PageRuntimeContext-qtWks0Aq.js",
+      "_AddSectionModal-Cp2RE8KW.js"
     ],
     "dynamicImports": [
       "src/previews/inventory48/Inventory48Runtime.tsx"
     ],
     "css": [
       "assets/main-Zg1rF_j1.css",
-      "assets/index-CmBywIZ7.css"
+      "assets/index-V3_7xD23.css"
     ],
     "assets": [
       "assets/cms-footer-design-dgL3cJ0s.css",
@@ -193,43 +193,43 @@
     ]
   },
   "src/previews/inventory48/Inventory48Runtime.tsx": {
-    "file": "assets/Inventory48Runtime-fSCcivBK.js",
+    "file": "assets/Inventory48Runtime-2Clr2Coq.js",
     "name": "Inventory48Runtime",
     "src": "src/previews/inventory48/Inventory48Runtime.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_PageRuntimeContext-dDLLadeL.js",
+      "_PageRuntimeContext-qtWks0Aq.js",
       "src/main.tsx",
-      "_AddSectionModal-BgiO6oQu.js"
+      "_AddSectionModal-Cp2RE8KW.js"
     ],
     "css": [
       "assets/Inventory48Runtime-DNZXllWr.css",
-      "assets/index-CmBywIZ7.css"
+      "assets/index-V3_7xD23.css"
     ]
   },
   "src/public-page.tsx": {
-    "file": "assets/public-page-CdgUJFfr.js",
+    "file": "assets/public-page-B0GLPEtT.js",
     "name": "public-page",
     "src": "src/public-page.tsx",
     "isEntry": true,
     "imports": [
-      "_PageRuntimeContext-dDLLadeL.js"
+      "_PageRuntimeContext-qtWks0Aq.js"
     ],
     "css": [
-      "assets/index-CmBywIZ7.css"
+      "assets/index-V3_7xD23.css"
     ]
   },
   "src/section-preview/index.html": {
-    "file": "assets/section-preview-CfzhrTHW.js",
+    "file": "assets/section-preview-Bi6xd2Tg.js",
     "name": "section-preview",
     "src": "src/section-preview/index.html",
     "isEntry": true,
     "imports": [
-      "_PageRuntimeContext-dDLLadeL.js",
-      "_AddSectionModal-BgiO6oQu.js"
+      "_PageRuntimeContext-qtWks0Aq.js",
+      "_AddSectionModal-Cp2RE8KW.js"
     ],
     "css": [
-      "assets/section-preview-AopuE-Lu.css"
+      "assets/section-preview-Ucd9NOFY.css"
     ]
   }
 }
