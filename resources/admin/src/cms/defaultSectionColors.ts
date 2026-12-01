@@ -59,7 +59,7 @@ export function defaultSectionColorCss(raw:PageSection,resolved:PageSection,page
  for(const role of ['content','lead','itemContent'])add(`[data-cms-text="${role}"]`,'color:var(--cms-auto-muted)!important;');
  // Legacy opacity utilities must not dim an already muted semantic color a second time.
  add('[data-cms-text], [data-cms-text] :where(p,span,strong,em,small,footer)','opacity:1!important;');
- add('[data-cms-text] :where(p,span,strong,em,small,footer)','color:inherit!important;');
+ add('[data-cms-text] :where(p,span,strong,em,small,footer):not(.plan-included)','color:inherit!important;');
  add('[data-cms-title-emphasis], .subpage-hero-copy h1 em, .mini-stat strong[data-cms-text]','color:var(--cms-auto-accent)!important;');
  // The existing eyebrow capsule owns a real background independently of the section.
  add('.cms-eyebrow',`background:${p.secondary};${context(neutral?p.secondary:'#ffffff',p.secondaryInk)}color:var(--cms-auto-ink)!important;`);
