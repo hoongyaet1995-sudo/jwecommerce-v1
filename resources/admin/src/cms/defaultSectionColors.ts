@@ -35,7 +35,7 @@ export function defaultSectionColorCss(raw:PageSection,resolved:PageSection,page
  // Source utility colors on captions, prices and system labels share local panel tokens too.
  // Declared before Passport roles so explicit role colors keep their existing precedence.
  add('p:not([data-cms-text])','color:var(--cms-auto-muted)!important;');
- add('a:not([data-cms-button])','color:var(--cms-auto-ink)!important;');
+ add('a:not([data-cms-button], .plan-comparison-action)','color:var(--cms-auto-ink)!important;');
  add('[class*="text-neutral-"], [class*="text-stone-"]','color:var(--cms-auto-muted)!important;');
  add('[class~="text-white"], [class*="text-neutral-900"], [class*="text-neutral-950"]','color:var(--cms-auto-ink)!important;');
  add('[class*="text-indigo-"], [class*="text-emerald-"], [class*="text-amber-"]','color:var(--cms-auto-accent)!important;');
