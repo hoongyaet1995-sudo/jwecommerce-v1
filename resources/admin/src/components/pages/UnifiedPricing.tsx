@@ -8,9 +8,13 @@ import './UnifiedPricing.css';
 import {SectionEyebrow} from './SectionEyebrow';
 import {onColor} from '../../cms/pageStyle';
 import {usePricingBilling} from '../../cms/pricingBilling';
-const integrationFeatures: Record<string, {title?: string; description?: string; icons: [string, string][]}> = {
+const integrationFeatures: Record<string, {title?: string; description?: string; iconDirectory?: string; icons: [string, string][]}> = {
  'TikTok Shop, Shopee and Lazada integration': {
   icons: [['TikTok Shop', 'apps_tiktok-id-sq2.png'], ['Shopee', 'apps_shopee-my-sq.png'], ['Lazada', 'apps_lazada-id-sq.png']],
+ },
+ 'AI Auto Reply': {
+  iconDirectory: '/marketing-studio/crm-email/images/social/brand/',
+  icons: [['Facebook', 'facebook.png'], ['Instagram', 'instagram.png'], ['TikTok', 'tiktok.png'], ['WhatsApp', 'whatsapp.png']],
  },
  'Payment gateway integration': {
   icons: [['Billplz', 'billplz.png'], ['PayPal', 'paypal_express.png'], ['Stripe', 'stripe.png']],
@@ -25,7 +29,7 @@ const integrationFeatures: Record<string, {title?: string; description?: string;
 function pricingFeature(row: PricingRow) {
  const feature = integrationFeatures[row.title];
  if (!feature) return row.title;
- return <>{feature.title ?? row.title}{feature.description && <small className="plan-integration-description">{feature.description}</small>}<span className="plan-marketplace-icons">{feature.icons.map(([name,file]) => <img key={name} src={'/cms/connected/assets/integration/' + file} alt={name} width="28" height="28" loading="lazy"/>)}</span></>;
+ return <>{feature.title ?? row.title}{feature.description && <small className="plan-integration-description">{feature.description}</small>}<span className="plan-marketplace-icons">{feature.icons.map(([name,file]) => <img key={name} src={(feature.iconDirectory ?? '/cms/connected/assets/integration/') + file} alt={name} width="28" height="28" loading="lazy"/>)}</span></>;
 }
 
 function pricingValue(row: PricingRow, plan: PricingPlan, billing: 'monthly'|'yearly', currency: string) {
