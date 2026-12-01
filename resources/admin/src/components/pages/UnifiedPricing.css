@@ -111,7 +111,7 @@
     place-items: center;
     border-radius: 50%;
     background: var(--pricing-accent, #c1f17d);
-    color: #171a18;
+    color: #fff;
     font-size: .82rem;
 }
 .jw-unified-pricing .plan-excluded { color: inherit; opacity: .65; }
