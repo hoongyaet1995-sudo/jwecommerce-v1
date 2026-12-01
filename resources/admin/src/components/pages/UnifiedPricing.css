@@ -60,8 +60,8 @@
 .jw-unified-pricing .plan-table tfoot th { padding-left: 20px; text-align: left; }
 .jw-unified-pricing .plan-table tfoot th strong { display: block; color: #171a18; font-size: 16px; }
 .jw-unified-pricing .plan-table tfoot th small { display: block; margin-top: 4px; color: #69706c; font-size: 12px; font-weight: 400; }
-.jw-unified-pricing .plan-table .plan-action-row a { display: inline-flex; min-height: 40px; padding: 8px 13px; align-items: center; justify-content: center; border-radius: 999px; color: #fff; background: #111; font-size: 14px; font-weight: 700; line-height: 1.15; transition: color .2s ease, background-color .2s ease, transform .2s ease; }
-.jw-unified-pricing .plan-table .plan-action-row a:hover { color: #0d1b18; background: var(--accent); transform: translateY(-2px); }
+.jw-unified-pricing .plan-action-row .plan-comparison-action { display: inline-flex; min-height: 40px; padding: 8px 13px; align-items: center; justify-content: center; border-radius: 999px; color: #fff; background: var(--pricing-contrast); color: var(--pricing-contrast-ink); font-size: 14px; font-weight: 700; line-height: 1.15; transition: color .2s ease, background-color .2s ease, transform .2s ease; }
+.jw-unified-pricing .plan-action-row .plan-comparison-action:hover { color: #0d1b18; background: var(--pricing-contrast); color: var(--pricing-contrast-ink); transform: translateY(-2px); }
 .jw-unified-pricing .table-note { margin: 22px 0 0; color: #69706c; font-size: 13px; text-align: left; }
 .jw-unified-pricing .pricing-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
 @container cms-pricing (max-width:809px){
@@ -119,3 +119,6 @@
 .jw-unified-pricing .plan-marketplace-icons img { width: 28px; height: 28px; object-fit: contain; border-radius: .375rem; }
 
 .jw-unified-pricing .plan-integration-description { display: block; margin-top: .2rem; font-weight: 400; opacity: .75; }
+
+.jw-unified-pricing .mobile-plan-action { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:16px; border-radius:12px; background:#f2f3f0; }
+.jw-unified-pricing .mobile-plan-action small { display:block; margin-top:4px; color:#69706c; font-size:12px; }
