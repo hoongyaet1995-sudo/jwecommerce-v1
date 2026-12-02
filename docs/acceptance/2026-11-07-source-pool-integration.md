@@ -30,3 +30,8 @@ User approved the isolated source-pool sample and requested integration. Canonic
 - New `MarketingSourcePoolTest.php`, `marketing-source-pool.test.cjs`; plan and acceptance records. Scratch/sample assets remain separate from deployed runtime.
 
 Remaining limits: dynamic collection matching uses the existing chunked rule engine; live generation under new ranges was mocked rather than paid-tested. No deployment or scheduling. Localhost links work on the project computer. Total elapsed/token usage unavailable.
+
+### Omnichannel page-only automation — 2026-12-02T23:42:52.2422542+08:00
+Run: php artisan test --filter='MarketingSourcePoolTest|MarketingAutomationManualTest'. Scope: canonical published source with empty page title and stale legacy flag, page-only generation and scheduling regressions. Historical issue count and token usage unavailable.
+Canonical source regression suite: 27 passed, 188 assertions, 13.42 s. Unexpected failures: 0. Actual published Omnichannel AI Support copy measured 2328 characters. Facebook only, selected pages only.
+Local isolated review: real www published Omnichannel AI Support document; 7 saved weekly Facebook rules, schedule off; 7 Malay first-week Draft posts. Browser login on 127.0.0.1:8559 confirmed all seven weekdays and Tuesday editor with source name. No provider or publication run. Screenshot and first-week copy in C:/xampp/output/omnichannel-facebook-week.

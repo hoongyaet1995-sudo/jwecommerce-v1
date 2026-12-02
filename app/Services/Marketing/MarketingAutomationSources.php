@@ -28,18 +28,26 @@ class MarketingAutomationSources
    'categories'=>Category::where('is_active',true),
    'collections'=>Collection::where('is_active',true),
    'promotions'=>Coupon::currentlyValid(),
-   'pages'=>Page::where('is_published',true)->whereNull('archived_at'),
+   'pages'=>Page::where('status','published')->whereNull('archived_at')->whereHas('publishedDocument')->with('publishedDocument'),
    default=>abort(422,'Unknown source type.')
   };
  }
  public function label(string $kind):string {return match($kind){'products','collections','pages'=>'title',default=>'name'};}
- public function labelValue(string $kind,$row):string {return (string)($row->{$this->label($kind)}?:($kind==='promotions'?$row->code:'Unnamed source'));}
+ public function labelValue(string $kind,$row):string {if($kind==='pages')return (string)(($row->publishedDocument->document['title']??'') ?: $row->publishedDocument->slug);return (string)($row->{$this->label($kind)}?:($kind==='promotions'?$row->code:'Unnamed source'));}
  public function search(array $input):array {
   $v=Validator::make($input,['kind'=>'required|in:'.implode(',',self::KINDS),'q'=>'nullable|string|max:100'])->validate();$q=trim($v['q']??'');if($q==='')return ['items'=>[],'more'=>false];
   $field=$this->label($v['kind']);
   // Explicit ESCAPE keeps wildcard input literal across SQLite and MySQL.
   $pattern='%'.str_replace(['!','%','_'],['!!','!%','!_'],$q).'%';$kind=$v['kind'];
-  $rows=$this->query($kind)->where(function($where)use($field,$pattern,$kind){$where->whereRaw($field." LIKE ? ESCAPE '!'",[$pattern]);if($kind==='promotions')$where->orWhereRaw("code LIKE ? ESCAPE '!'",[$pattern]);})->orderBy($field)->limit(21)->get();
+  if($kind==='pages'){
+   $query=$this->query('pages')->whereHas('publishedDocument',function($doc)use($pattern){
+    $doc->where(function($match)use($pattern){
+     $title=$match->getQuery()->getGrammar()->wrap('document->title');
+     $match->whereRaw($title." LIKE ? ESCAPE '!'",[$pattern])->orWhereRaw("slug LIKE ? ESCAPE '!'",[$pattern]);
+    });
+   })->orderBy('id');
+  }else $query=$this->query($kind)->where(function($where)use($field,$pattern,$kind){$where->whereRaw($field." LIKE ? ESCAPE '!'",[$pattern]);if($kind==='promotions')$where->orWhereRaw("code LIKE ? ESCAPE '!'",[$pattern]);})->orderBy($field);
+  $rows=$query->limit(21)->get();
   return ['items'=>$rows->take(20)->map(fn($r)=>['id'=>$r->id,'label'=>$this->labelValue($kind,$r)])->values()->all(),'more'=>$rows->count()>20];
  }
  public function validate(array $sources):void {
@@ -72,7 +80,7 @@ class MarketingAutomationSources
   $rows=$pinned->concat($this->window($remaining,60-$pinned->count(),(int)($settings['_rotation']??0)));
   $candidates=$rows->map(fn($p)=>['id'=>$p->id,'title'=>$p->title,'facts'=>mb_substr(strip_tags($p->description??''),0,700)])->all();
   $pageQuery=$this->rangeQuery('pages',$settings)->with('publishedDocument');if($modes['pages']==='all')$pageQuery->whereHas('publishedDocument');$pageQuery->orderBy('id');
-  $pages=[];$pageRows=$modes['pages']==='all'?$this->window($pageQuery,10,(int)($settings['_rotation']??0)):$pageQuery->get();foreach($pageRows as $p){$doc=$p->publishedDocument;abort_unless($doc,422,'Publish the selected CMS page before using it as a source.');$text=$this->pageText($doc->document,$modes['pages']==='all');$pages[]=['id'=>$p->id,'title'=>$p->title,'facts'=>$text,'hash'=>$doc->content_hash];}
+  $pages=[];$pageRows=$modes['pages']==='all'?$this->window($pageQuery,10,(int)($settings['_rotation']??0)):$pageQuery->get();foreach($pageRows as $p){$doc=$p->publishedDocument;abort_unless($doc,422,'Publish the selected CMS page before using it as a source.');$text=$this->pageText($doc->document,$modes['pages']==='all');$pages[]=['id'=>$p->id,'title'=>$this->labelValue('pages',$p),'facts'=>$text,'hash'=>$doc->content_hash];}
   $promotionQuery=$this->rangeQuery('promotions',$settings)->orderBy('id');
   $promotions=($modes['promotions']==='all'?$this->window($promotionQuery,10,(int)($settings['_rotation']??0)):$promotionQuery->get())->map(fn($p)=>['id'=>$p->id,'name'=>$p->name,'code'=>$p->code,'discount_type'=>$p->discount_type,'value'=>$p->value,'min_spend'=>$p->min_spend,'per_customer_limit'=>$p->per_customer_limit,'usage_limit'=>$p->usage_limit,'starts_at'=>$p->starts_at?->toIso8601String(),'ends_at'=>$p->ends_at?->toIso8601String(),'description'=>$p->description])->all();
   $pool=['products'=>$candidates,'pages'=>$pages,'promotions'=>$promotions,'eligible_products'=>$total,'candidate_rule'=>'Up to 60 active product candidates, reserving direction-relevant products first, then using memory and rotating eligible-row windows. All mode also retrieves up to 10 published pages and 10 valid promotions; these are per-run retrieval windows, not configuration limits.'];
@@ -100,7 +108,7 @@ class MarketingAutomationSources
  }
  public function verify(array $context):void {
   if(isset($context['allowed_sources'])){$settings=['source_scope'=>$context['source_scope']??'selected','sources'=>$context['allowed_sources']];if(isset($context['source_modes']))$settings['source_modes']=$context['source_modes'];$this->validateSettings($settings);$ids=array_column($context['products']??[],'id');$query=$this->products($context['allowed_sources'],$this->modes($settings));abort_unless($query->whereIn('id',$ids)->count()===count($ids),409,'A selected product left the allowed source pool.');}
-  foreach($context['pages']??[] as $old){$p=$this->query('pages')->with('publishedDocument')->find($old['id']);abort_unless($p&&$p->title===$old['title']&&$p->publishedDocument&&$p->publishedDocument->content_hash===$old['hash'],409,'A selected CMS page changed. Start a new generation.');}
+  foreach($context['pages']??[] as $old){$p=$this->query('pages')->with('publishedDocument')->find($old['id']);abort_unless($p&&$this->labelValue('pages',$p)===$old['title']&&$p->publishedDocument&&$p->publishedDocument->content_hash===$old['hash'],409,'A selected CMS page changed. Start a new generation.');}
   foreach($context['promotions']??[] as $old){$p=$this->query('promotions')->find($old['id']);abort_unless($p,409,'A voucher is no longer available.');foreach($old as $key=>$value){$actual=$p->$key;if($actual instanceof \DateTimeInterface)$actual=$actual->format('Y-m-d\TH:i:sP');abort_unless((string)$actual===(string)$value,409,'Voucher terms changed. Start a new generation.');}}
  }
  public function voucherTerms(array $promotions):string {
