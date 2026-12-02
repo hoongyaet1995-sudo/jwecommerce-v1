@@ -119,15 +119,15 @@
     "file": "assets/cms-shell-design-DsQzaQV-.css",
     "src": "C:/xampp/jw-pricing-footer-release/public/css/cms-shell-design.css"
   },
-  "_AddSectionModal-VtNSRfX_.js": {
-    "file": "assets/AddSectionModal-VtNSRfX_.js",
+  "_AddSectionModal-DxGcqrFL.js": {
+    "file": "assets/AddSectionModal-DxGcqrFL.js",
     "name": "AddSectionModal",
     "imports": [
-      "_PageRuntimeContext-D9IeFF4z.js"
+      "_PageRuntimeContext-CXrJ4N3A.js"
     ]
   },
-  "_PageRuntimeContext-D9IeFF4z.js": {
-    "file": "assets/PageRuntimeContext-D9IeFF4z.js",
+  "_PageRuntimeContext-CXrJ4N3A.js": {
+    "file": "assets/PageRuntimeContext-CXrJ4N3A.js",
     "name": "PageRuntimeContext",
     "css": [
       "assets/PageRuntimeContext-DqykX7H4.css"
@@ -172,13 +172,13 @@
     "src": "_index-V3_7xD23.css"
   },
   "src/main.tsx": {
-    "file": "assets/main-YY-ltQgf.js",
+    "file": "assets/main-BLjWJJz5.js",
     "name": "main",
     "src": "src/main.tsx",
     "isEntry": true,
     "imports": [
-      "_PageRuntimeContext-D9IeFF4z.js",
-      "_AddSectionModal-VtNSRfX_.js"
+      "_PageRuntimeContext-CXrJ4N3A.js",
+      "_AddSectionModal-DxGcqrFL.js"
     ],
     "dynamicImports": [
       "src/previews/inventory48/Inventory48Runtime.tsx"
@@ -193,14 +193,14 @@
     ]
   },
   "src/previews/inventory48/Inventory48Runtime.tsx": {
-    "file": "assets/Inventory48Runtime-CWX7vg4k.js",
+    "file": "assets/Inventory48Runtime-BdNklT9k.js",
     "name": "Inventory48Runtime",
     "src": "src/previews/inventory48/Inventory48Runtime.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_PageRuntimeContext-D9IeFF4z.js",
+      "_PageRuntimeContext-CXrJ4N3A.js",
       "src/main.tsx",
-      "_AddSectionModal-VtNSRfX_.js"
+      "_AddSectionModal-DxGcqrFL.js"
     ],
     "css": [
       "assets/Inventory48Runtime-DNZXllWr.css",
@@ -208,25 +208,25 @@
     ]
   },
   "src/public-page.tsx": {
-    "file": "assets/public-page-BzOmlg2d.js",
+    "file": "assets/public-page-CIfIznq5.js",
     "name": "public-page",
     "src": "src/public-page.tsx",
     "isEntry": true,
     "imports": [
-      "_PageRuntimeContext-D9IeFF4z.js"
+      "_PageRuntimeContext-CXrJ4N3A.js"
     ],
     "css": [
       "assets/index-V3_7xD23.css"
     ]
   },
   "src/section-preview/index.html": {
-    "file": "assets/section-preview-BpU6MLur.js",
+    "file": "assets/section-preview-D2Zz3JO5.js",
     "name": "section-preview",
     "src": "src/section-preview/index.html",
     "isEntry": true,
     "imports": [
-      "_PageRuntimeContext-D9IeFF4z.js",
-      "_AddSectionModal-VtNSRfX_.js"
+      "_PageRuntimeContext-CXrJ4N3A.js",
+      "_AddSectionModal-DxGcqrFL.js"
     ],
     "css": [
       "assets/section-preview-Ucd9NOFY.css"
