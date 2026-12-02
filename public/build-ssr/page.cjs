@@ -555,7 +555,7 @@ Learn more: https://react.dev/warnings/version-mismatch`))}hV();function yV(e,o)
 `),`
 `);case"story-composition-1":return n("section",{"data-family":"story","data-collection-count":O(e,"c0").length,className:"page-section section-pad service-story-section"},`
 `,O(e,"c0").map((s,b)=>{switch(s.layoutVariant??0){case 0:return n("div",{className:"service-story-row"+(b%2?" is-reversed":""),key:s.id,"data-cms-item":s.id},`
-`,n("figure",{className:"service-story-image omni-inventory-visual"},`
+`,/^(?:https?:\/\/[^/]+)?\/storage\/cms\/media\//.test(s.imageUrl??"")?n("figure",{className:"service-story-image is-cover"},n(N,{section:e,targetId:"item:"+s.id+":imageUrl",src:s.imageUrl,alt:s.title??"",loading:"lazy",style:{objectFit:"contain"}})):n("figure",{className:"service-story-image omni-inventory-visual"},`
 `,n("div",{"aria-label":"Three catalog products connecting to shared retail inventory, an online store and marketplaces",className:"omni-inventory-demo",role:"img"},`
 `,n("div",{className:"omni-product-catalogs"},`
 `,n("article",{},`
