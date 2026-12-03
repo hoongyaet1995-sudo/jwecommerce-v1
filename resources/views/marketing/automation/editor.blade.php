@@ -21,6 +21,10 @@
  </section>
  <section class="brief-card">
   <div class="section-label"><span>3</span><h2>Give AI a direction</h2></div>
+  @if(!$instant && $form['days']==[4] && $form['platforms']===['Facebook'])
+  <div class="mb-3"><label class="form-label"><input type="checkbox" name="industry_rotation" @checked($form['industry_rotation']??false)> Rotate industries after Facebook publication</label>
+  <small class="d-block">Cosmetics → Fashion → Footwear → Home &amp; living. Next: {{ \App\Services\Marketing\MarketingIndustryRotation::sector($industryTurn) }}.</small></div>
+  @endif
   <label for="automation-prompt" class="form-label">Post direction prompt</label><textarea id="automation-prompt" name="prompt" rows="5" maxlength="1200" class="form-control" placeholder="Describe the idea, campaign or story you want AI to create…" required>{{ $form['prompt'] }}</textarea>
   <p class="field-note mt-2">Start with the preset, then make it your own. AI will use the confirmed facts in your source pool.</p>
   <label class="form-label mt-2" for="automation-cta">CTA Destination URL <span class="text-muted fw-normal">Optional</span></label><input type="url" id="automation-cta" name="cta_url" maxlength="2048" class="form-control" value="{{ $form['cta_url'] }}" placeholder="https://your-store.com/offer">

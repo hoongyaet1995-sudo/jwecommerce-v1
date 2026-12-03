@@ -27,6 +27,10 @@ class MarketingPostCaption {
  public function complete(string $text,string $type,string $platform,?string $destination,string $language,bool $custom=false):string {
   $text=trim(str_replace(["\r\n","\r"],"\n",$text));
   if(!str_contains($text,"\n")){$sentences=preg_split('/(?<=[.!?。！？])\s+/u',$text,-1,PREG_SPLIT_NO_EMPTY);if(count($sentences)>1){$hook=array_shift($sentences);$list=in_array($type,['checklist','infographic','education','carousel']);$text=$hook."\n\n".implode($list?"\n":"\n\n",array_map(fn($s)=>($list?'• ':'').$s,$sentences));}}
+  if ($platform === 'facebook' && !$destination && preg_match('/(?:^|\n)Learn More$/D', $text)) return $text;
+  if ($custom && $platform === 'facebook' && $destination) {
+   return $text."\n\n".$destination;
+  }
   $zh=$language==='中文';$ms=$language==='Bahasa Melayu';
   if($platform==='facebook'&&$destination)$tail=($zh?'查看商品详情／提交咨询：':($ms?'Lihat produk dan hantar pertanyaan:':'Explore the product and send an enquiry:'))."\n".$destination;
   else $tail=$zh?'想了解更多？请到我们的主页查看网站资料或联系咨询。':($ms?'Ingin tahu lebih lanjut? Lawati profil kami untuk maklumat laman web atau pertanyaan.':'Want to learn more? Visit our profile for website details or contact us with your requirements.');

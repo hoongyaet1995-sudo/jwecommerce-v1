@@ -23,6 +23,40 @@ class MarketingAutomationPublishingTest extends TestCase
   $v=['id'=>(string)Str::uuid(),'version'=>0,'name'=>'Automatic ideas','preset'=>'spotlight','sources'=>['products'=>[$p->id],'categories'=>[],'collections'=>[],'promotions'=>[],'pages'=>[]],'prompt'=>'Show a useful idea','type'=>'poster','image_mode'=>'single','cta_url'=>'','platforms'=>['Facebook'],'language'=>'English','tone'=>'Professional','theme'=>'#123e5a','days'=>[1],'time'=>'10:00','timezone'=>'Asia/Kuala_Lumpur','schedule_enabled'=>true];
   return [$u,$c,$v,'image:'.$image->id];
  }
+ public function test_thursday_rotation_requires_matching_review_and_a_successful_facebook_receipt():void
+ {
+  [$user,$connection,$settings,$asset]=$this->fixture();
+  $settings['days']=[4];
+  $settings['industry_rotation']=true;
+  $settings['schedule_enabled']=false;
+  $rule=app(MarketingPostAutomations::class)->save($user,$settings);
+  $this->get('/admin/marketing/automation/ai-posts/'.$rule->id.'/edit')->assertOk()->assertSee('Next: Cosmetics');
+  $publisher=app(\App\Services\Marketing\MarketingImagePublisher::class);
+  $rotation=\App\Services\Marketing\MarketingIndustryRotation::class;
+  $copy='Refill cushion shade 03 ada sekali?';
+  $data=['id'=>(string)Str::uuid(),'version'=>0,'title'=>'Cosmetics','copy'=>$copy,'asset'=>$asset,'type'=>'Post','tz'=>'Asia/Kuala_Lumpur','targets'=>[$connection->id]];
+  $draft=app(MarketingPosts::class)->write($user->id,'draft',$data);
+  $post=\App\Models\MarketingPost::findOrFail($draft['id']);
+  $post->update(['industry_rule_id'=>$rule->id,'industry_turn'=>0,'industry_approved_assets'=>[]]);
+  $data['version']=$post->version;
+  try{$publisher->start($user->id,$data);$this->fail('Off-topic artwork published');}catch(\Illuminate\Validation\ValidationException){}
+  $this->assertSame('Draft',$post->fresh()->status);
+  Http::assertNothingSent();
+  $post->update(['industry_approved_assets'=>['assets'=>[$asset],'caption_hash'=>hash('sha256',$copy)]]);
+  Http::fake(['*/123/photos'=>Http::sequence()->push(['error'=>['code'=>100]],400)->push(['id'=>'456','post_id'=>'123_456'])]);
+  $failed=$publisher->start($user->id,$data);
+  $this->assertNotSame('Published',$failed['status']);
+  $this->assertSame(0,(int)$rule->fresh()->industry_turn);
+  $data['id']=(string)Str::uuid();$data['version']=0;
+  $new=app(MarketingPosts::class)->write($user->id,'draft',$data);
+  $valid=\App\Models\MarketingPost::findOrFail($new['id']);
+  $valid->update(['industry_rule_id'=>$rule->id,'industry_turn'=>0,'industry_approved_assets'=>$post->industry_approved_assets]);
+  $data['version']=$valid->version;
+  $this->assertSame('Published',$publisher->start($user->id,$data)['status']);
+  $rotation::published($valid,$connection->id);
+  $this->assertSame(1,(int)$rule->fresh()->industry_turn);
+  $this->assertSame(['Cosmetics','Fashion','Footwear','Home & living','Cosmetics'],array_map([$rotation,'sector'],range(0,4)));
+ }
  public function test_defaults_off_and_saving_on_requires_explicit_valid_account():void {
   [$u,$c,$v]=$this->fixture();$a=app(MarketingPostAutomations::class)->save($u,$v);
   $this->assertFalse($a->settings['auto_publish']);

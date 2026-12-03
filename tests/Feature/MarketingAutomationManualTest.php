@@ -28,6 +28,54 @@ class MarketingAutomationManualTest extends TestCase
         return ['id'=>(string)Str::uuid(),'version'=>0,'name'=>'Monday product ideas','preset'=>'spotlight','sources'=>['products'=>[$p->id],'categories'=>[],'collections'=>[],'promotions'=>[],'pages'=>[]], 'prompt'=>'Show a useful workspace idea.','type'=>'poster','image_mode'=>'single','cta_url'=>'https://shop.example/workspace','platforms'=>['Facebook'],'language'=>'English','tone'=>'Professional','theme'=>'#123e5a','days'=>[1,3],'time'=>'10:00','timezone'=>'Asia/Kuala_Lumpur'];
     }
 
+    public function test_selection_and_writing_receive_confirmed_delivery_history(): void
+    {
+        $product = $this->setupSource();
+        $merchant = app(\App\Services\Marketing\MarketingPosts::class)->merchant();
+        $this->freezeTime();
+        foreach ([
+            [$merchant, 'facebook', 'published', now()->subDays(30), 'Confirmed scenario'],
+            [$merchant, 'facebook', 'published', now()->subDays(30)->subSecond(), 'Expired'],
+            [$merchant, 'facebook', 'failed', now(), 'Failed'],
+            [$merchant, 'instagram', 'published', now(), 'Wrong channel'],
+            ['other-shop', 'facebook', 'published', now(), 'Wrong shop'],
+        ] as [$shop, $platform, $state, $date, $caption]) {
+            $connection = (string) Str::uuid();
+            \DB::table('marketing_channel_connections')->insert([
+                'id'=>$connection, 'merchant_key'=>$shop, 'platform'=>$platform,
+                'provider_account_id'=>$connection, 'app_id'=>'test', 'name'=>'Test',
+                'access_token'=>'unused', 'permissions'=>'[]', 'authorized_by'=>auth()->id(),
+            ]);
+            $post = MarketingPost::create(['user_id'=>auth()->id(), 'merchant_key'=>$shop,
+                'status'=>'Needs attention', 'document'=>['copy'=>'Edited later']]);
+            \DB::table('marketing_post_attempts')->insert(['post_id'=>$post->id, 'connection_id'=>$connection,
+                'revision'=>1, 'state'=>$state, 'updated_at'=>$date, 'created_at'=>$date,
+                'receipt'=>json_encode(['caption'=>$caption, 'private_key'=>'not-for-model'])]);
+        }
+        $settings = $this->settings($product);
+        $this->postJson('/admin/marketing/automation/ai-posts', $settings)->assertOk();
+        $histories = [];
+        Http::fake(function ($request) use ($product, &$histories) {
+            $data = json_decode($request['input'][1]['content'], true);
+            $select = isset($data['pool']);
+            $histories[] = $select ? $data['creative_intelligence']['published_history'] : $data['published_history'];
+            $answer = $select ? ['product_ids'=>[$product->id], 'page_ids'=>[], 'promotion_ids'=>[], 'reason'=>'Workspace']
+                : ['angle'=>'Workspace', 'headline'=>'A bright desk', 'cta'=>'Explore',
+                   'variants'=>['facebook'=>'Desk Lamp. Explore the workspace.'],
+                   'slides'=>[['headline'=>'Workspace', 'prompt'=>'Bright desk with the Desk Lamp.']]];
+            return Http::response(['status'=>'completed','output'=>[['content'=>[['type'=>'output_text','text'=>json_encode($answer)]]]]]);
+        });
+        $id = (string) Str::uuid();
+        $this->postJson('/admin/marketing/automation/ai-posts/'.$settings['id'].'/generate', ['id'=>$id,'version'=>1])->assertOk();
+        for ($step = 0; $step < 3; $step++) {
+            $this->postJson("/admin/marketing/automation/runs/$id/step")->assertOk();
+        }
+        $this->assertCount(2, $histories);
+        $this->assertSame($histories[0], $histories[1]);
+        $this->assertSame(1, $histories[1]['total_deliveries']);
+        $this->assertSame(['Confirmed scenario'], array_column($histories[1]['entries'], 'caption_excerpt'));
+    }
+
     public function test_schedule_activation_is_explicit_and_requires_days():void
     {
         $p=$this->setupSource();$v=$this->settings($p);
@@ -176,18 +224,28 @@ class MarketingAutomationManualTest extends TestCase
         $v=$this->settings($p);$v['cta_url']='https://127.0.0.1/secret';$this->postJson('/admin/marketing/automation/ai-posts',$v)->assertUnprocessable();$this->assertDatabaseCount('marketing_post_automations',0);Http::assertNothingSent();
     }
 
-    public function test_published_page_only_can_generate_without_inventing_a_product():void
+    public static function reviewCases():array {return [[null],[false],[true]];}
+    #[\PHPUnit\Framework\Attributes\DataProvider('reviewCases')]
+    public function test_published_page_only_can_generate_without_inventing_a_product(?bool $industryMatch):void
     {
         $p=$this->setupSource();$page=Page::create(['slug'=>'our-story','title'=>null,'is_published'=>false,'status'=>'published']);
         $document=['title'=>'Our Studio Story','slug'=>'our-story','description'=>'We design useful everyday spaces.','template'=>'landing','heroImage'=>null,'seoTitle'=>'Our Studio Story','seoDescription'=>'Our story','sections'=>[['id'=>'story-copy','type'=>'rich_text','title'=>'Our approach','content'=>'Our team makes practical workspaces.','isVisible'=>true]]];
         $page->documents()->create(['stage'=>'published','slug'=>$page->slug,'schema_version'=>1,'lock_version'=>1,'content_hash'=>\App\Domain\Cms\PageDocumentHasher::hash($document),'document'=>$document]);
         $sources=app(\App\Services\Marketing\MarketingAutomationSources::class);
         foreach(['Studio Story','our-story'] as $term)$this->assertSame([['id'=>$page->id,'label'=>'Our Studio Story']],$sources->search(['kind'=>'pages','q'=>$term])['items']);
-        $v=$this->settings($p);$v['sources']['products']=[];$v['sources']['pages']=[$page->id];$v['type']='storytelling';$this->postJson('/admin/marketing/automation/ai-posts',$v)->assertOk();
+        $v=$this->settings($p);$v['sources']['products']=[];$v['sources']['pages']=[$page->id];$v['type']='storytelling';if($industryMatch!==null){$v['days']=[4];$v['industry_rotation']=true;}$this->postJson('/admin/marketing/automation/ai-posts',$v)->assertOk();
         $plan=['angle'=>'Our approach','headline'=>'Practical spaces','cta'=>'Explore','variants'=>['facebook'=>'Our Studio Story. Our team makes practical workspaces.'],'slides'=>[['headline'=>'Practical spaces','prompt'=>'An illustrative studio scene, no invented product or people claims.']]];
         $im=imagecreatetruecolor(1024,1280);ob_start();imagepng($im);$png=base64_encode(ob_get_clean());imagedestroy($im);
-        Http::fake(['api.openai.com/v1/responses'=>function($request)use($page,$plan){return Http::response(['status'=>'completed','output'=>[['content'=>[['type'=>'output_text','text'=>json_encode(str_contains(json_encode($request->data()),'AUTOMATION_SOURCE_SELECTION')?['product_ids'=>[],'page_ids'=>[$page->id],'promotion_ids'=>[],'reason'=>'Documented company story']:$plan)]]]]]);},'api.openai.com/v1/images/generations'=>Http::response(['data'=>[['b64_json'=>$png]]])]);
-        $id=(string)Str::uuid();$this->postJson('/admin/marketing/automation/ai-posts/'.$v['id'].'/generate',['id'=>$id,'version'=>1])->assertOk();for($i=0;$i<5;$i++)$r=$this->postJson('/admin/marketing/automation/runs/'.$id.'/step')->assertOk();$r->assertJsonPath('status','completed');$this->assertSame([] ,MarketingPost::first()->document['ai_context']['product_ids']);Http::assertSentCount(3);
+        Http::fake(['api.openai.com/v1/responses'=>function($request)use($page,$plan,$industryMatch){
+            if(str_contains(json_encode($request->data()),'assigned_industry')){
+                $this->assertStringContainsString('Cosmetics',$request['input'][1]['content'][0]['text']);
+                $this->assertStringStartsWith('data:image/png;base64,',$request['input'][1]['content'][1]['image_url']);
+                return Http::response(['status'=>'completed','output'=>[['content'=>[['type'=>'output_text','text'=>json_encode(['matches'=>$industryMatch])]]]]]);
+            }
+            return Http::response(['status'=>'completed','output'=>[['content'=>[['type'=>'output_text','text'=>json_encode(str_contains(json_encode($request->data()),'AUTOMATION_SOURCE_SELECTION')?['product_ids'=>[],'page_ids'=>[$page->id],'promotion_ids'=>[],'reason'=>'Documented company story']:$plan)]]]]]);},'api.openai.com/v1/images/generations'=>Http::response(['data'=>[['b64_json'=>$png]]])]);
+        $id=(string)Str::uuid();$this->postJson('/admin/marketing/automation/ai-posts/'.$v['id'].'/generate',['id'=>$id,'version'=>1])->assertOk();for($i=0;$i<5;$i++)$r=$this->postJson('/admin/marketing/automation/runs/'.$id.'/step')->assertOk();$r->assertJsonPath('status','completed');$post=MarketingPost::firstOrFail();$this->assertSame([],$post->document['ai_context']['product_ids']);$this->assertSame('Draft',$post->status);
+        if($industryMatch!==null){$this->assertSame($v['id'],$post->industry_rule_id);$this->assertSame($industryMatch,!empty($post->industry_approved_assets));$r->assertJsonPath('industry_review_required',!$industryMatch);}
+        Http::assertSentCount($industryMatch===null?3:4);
     }
     public function test_manual_generate_remains_draft_only_with_automatic_publishing_enabled():void
     {
