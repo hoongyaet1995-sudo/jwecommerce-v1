@@ -230,6 +230,7 @@ class MarketingAutomationManualTest extends TestCase
     {
         $p=$this->setupSource();$page=Page::create(['slug'=>'our-story','title'=>null,'is_published'=>false,'status'=>'published']);
         $document=['title'=>'Our Studio Story','slug'=>'our-story','description'=>'We design useful everyday spaces.','template'=>'landing','heroImage'=>null,'seoTitle'=>'Our Studio Story','seoDescription'=>'Our story','sections'=>[['id'=>'story-copy','type'=>'rich_text','title'=>'Our approach','content'=>'Our team makes practical workspaces.','isVisible'=>true]]];
+        if($industryMatch===null)$document['sections'][]=['description'=>str_repeat('Additional public details. ',140)];
         $page->documents()->create(['stage'=>'published','slug'=>$page->slug,'schema_version'=>1,'lock_version'=>1,'content_hash'=>\App\Domain\Cms\PageDocumentHasher::hash($document),'document'=>$document]);
         $sources=app(\App\Services\Marketing\MarketingAutomationSources::class);
         foreach(['Studio Story','our-story'] as $term)$this->assertSame([['id'=>$page->id,'label'=>'Our Studio Story']],$sources->search(['kind'=>'pages','q'=>$term])['items']);
