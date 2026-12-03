@@ -6,7 +6,7 @@ use App\Services\AI\ProviderFailure;
 class MarketingFreePostProvider {
  public const TEXT='gpt-5.6-luna', IMAGE='gpt-image-2.5-flare';
  public function connection():AiConnection {
-  $c=AiConnection::find('openai');abort_unless($c&&$c->enabled&&$c->verified_at&&$c->text_model===self::TEXT,422,'Verify OpenAI and select GPT-5.6 Luna in AI Connect.');
+  $c=AiConnection::find('openai');abort_unless($c&&$c->enabled&&$c->verified_at,422,'Enable and verify OpenAI in AI Connect before generating marketing posts.');
   foreach([self::TEXT=>'text',self::IMAGE=>'image'] as $id=>$kind)abort_unless(collect($c->models??[])->contains(fn($m)=>($m['id']??'')===$id&&!empty($m[$kind])),422,'The requested generation model is not in the verified AI Connect model list.');
   abort_unless(in_array(rtrim((string)$c->base_url,'/'),['','https://api.openai.com','https://api.openai.com/v1'],true),422,'Use the verified official OpenAI connection.');return $c;
  }

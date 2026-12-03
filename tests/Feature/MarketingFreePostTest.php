@@ -53,7 +53,7 @@ class MarketingFreePostTest extends TestCase {
   StoreSetting::create(['key'=>'shop_profile','value'=>['data'=>['shopName'=>'Test Company','email'=>'private@example.test']]]);
   $p=Product::create(['title'=>'Desk Lamp','handle'=>'desk-lamp','status'=>'active','description'=>'White desk lamp. No stand included.','base_price'=>100]);
   $im=imagecreatetruecolor(100,100);ob_start();imagepng($im);$png=ob_get_clean();imagedestroy($im);Storage::disk('public')->put('products/lamp.png',$png);$p->images()->create(['path'=>'products/lamp.png','position'=>0]);
-  AiConnection::create(['provider'=>'openai','enabled'=>true,'verified_at'=>now(),'text_model'=>'gpt-5.6-luna','image_model'=>'gpt-image-2','api_key'=>'TEST-ONLY','version'=>1,'models'=>[['id'=>'gpt-5.6-luna','text'=>true],['id'=>'gpt-image-2.5-flare','image'=>true]]]);
+  AiConnection::create(['provider'=>'openai','enabled'=>true,'verified_at'=>now(),'text_model'=>'gpt-6-luna','image_model'=>'gpt-image-2','api_key'=>'TEST-ONLY','version'=>1,'models'=>[['id'=>'gpt-5.6-luna','text'=>true],['id'=>'gpt-image-2.5-flare','image'=>true]]]);
   return [$u,$p];
  }
  private function brief(Product $p,array $extra=[]):array{return array_replace(['id'=>(string)Str::uuid(),'product_id'=>$p->id,'type'=>'poster','reference'=>'ai-direction','slides'=>3,'theme'=>'#123e5a','goal'=>'Introduce the product','language'=>'English','tone'=>'Professional','audience'=>'Office teams','notes'=>'Creative marketing scene','evidence'=>'','platforms'=>['Facebook','Instagram','TikTok']],$extra);}
