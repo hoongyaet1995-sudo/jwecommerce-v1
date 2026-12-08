@@ -163,8 +163,81 @@ final class MarketingFacebookReelsTest extends TestCase
             $this->postJson('/admin/marketing/posts/data/refresh',
                 ['id'=>$post['id'], 'version'=>$response->json('post.version')])->assertOk();
             $this->assertSame($receipt['facebook_delivery_error'], $getReceipt()['facebook_delivery_error']);
-            Http::assertSentCount(2); // Start and GET. The timed-out upload isn't recorded by the fake.
+            Http::assertSentCount(3); // Start, read-only recovery check, and explicit refresh.
         }
+    }
+
+    public static function reelTransferRecovery(): array
+    {
+        return [
+            'partial'=>[['status'=>'in_progress','bytes_transfered'=>5,'source_file_size'=>16], 5, true],
+            'not started'=>[['status'=>'not_started'], 0, true],
+            'allocated with no transfer'=>[['status'=>'in_progress'], 0, true],
+            'already complete'=>[['status'=>'complete','bytes_transfered'=>16], null, true],
+            'wrong size'=>[['status'=>'in_progress','bytes_transfered'=>5,'source_file_size'=>20], null, false],
+            'unknown offset'=>[['status'=>'in_progress','source_file_size'=>16], null, false],
+            'other page'=>[['status'=>'in_progress','bytes_transfered'=>5], null, false, '999999'],
+            'already publishing'=>[['status'=>'complete','bytes_transfered'=>16], null, false, '123456', 'in_progress'],
+            'second transport failure'=>[['status'=>'in_progress','bytes_transfered'=>5], 5, false, '123456', 'not_started', true],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('reelTransferRecovery')]
+    public function test_facebook_transfer_recovers_only_the_same_video_from_confirmed_status(
+        array $upload, ?int $resumeOffset, bool $finish, string $pageId = '123456', string $publishing = 'not_started', bool $breakResume = false
+    ): void {
+        $post = $this->fixture();
+        $steps = [];
+        $attemptedUpload = false;
+        Http::fake(function ($request) use ($upload, $resumeOffset, $pageId, $publishing, $breakResume, &$steps, &$attemptedUpload) {
+            if (str_starts_with($request->url(), 'https://rupload.facebook.com/')) {
+                $this->assertSame('https://rupload.facebook.com/video-upload/v25.0/654321', $request->url());
+                if (!$attemptedUpload) {
+                    $attemptedUpload = true;
+                    $steps[] = 'upload';
+                    throw new \Illuminate\Http\Client\ConnectionException('Simulated loss of upload response');
+                }
+                $steps[] = 'resume';
+                $this->assertSame([(string)$resumeOffset], $request->header('offset'));
+                $this->assertSame(['16'], $request->header('file_size'));
+                $this->assertSame(substr('mock-video-bytes', $resumeOffset), $request->body());
+                if ($breakResume) {
+                    throw new \Illuminate\Http\Client\ConnectionException('Simulated loss of resumed response');
+                }
+                return Http::response(['success'=>true]);
+            }
+            if ($request->method() === 'GET') {
+                $this->assertStringContainsString('/654321?', $request->url());
+                if (in_array('finish', $steps, true)) {
+                    $steps[] = 'published_status';
+                    return Http::response(['status'=>['video_status'=>'ready',
+                        'publishing_phase'=>['status'=>'complete','publish_status'=>'published']]]);
+                }
+                $steps[] = 'recover_status';
+                return Http::response(['from'=>['id'=>$pageId],'status'=>['video_status'=>($upload['status']==='complete'?'upload_complete':'uploading'),
+                    'uploading_phase'=>$upload, 'processing_phase'=>['status'=>'not_started'],
+                    'publishing_phase'=>['status'=>$publishing]]]);
+            }
+            $steps[] = $request['upload_phase'];
+            if ($request['upload_phase']==='start') {
+                return Http::response(['video_id'=>'654321','upload_url'=>'https://rupload.facebook.com/video-upload/v25.0/654321']);
+            }
+            $this->assertSame('654321', $request['video_id']);
+            $this->assertSame('PUBLISHED', $request['video_state']);
+            $this->assertTrue($request['is_ai_generated']);
+            return Http::response(['success'=>true]);
+        });
+        $this->postJson('/admin/marketing/posts/data/publish', $post)->assertOk()
+            ->assertJsonPath('post.status', $finish ? 'Published' : 'Needs attention');
+        $expected = ['start','upload','recover_status'];
+        if ($resumeOffset !== null) {
+            $expected[] = 'resume';
+        }
+        if ($finish) {
+            array_push($expected, 'finish', 'published_status');
+        }
+        $this->assertSame($expected, $steps);
+        $this->assertSame(1, DB::table('marketing_post_attempts')->where('post_id', $post['id'])->count());
     }
 
     public function test_facebook_reel_requires_explicit_ai_disclosure(): void

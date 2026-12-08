@@ -3,6 +3,7 @@
 namespace App\Services\Marketing;
 
 use App\Models\MarketingChannelConnection;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
@@ -54,6 +55,61 @@ final class MarketingFacebookReelDelivery
         throw new \RuntimeException('Facebook result not confirmed');
     }
 
+    private function recoveryOffset(Response $response, string $pageId, int $size): ?int
+    {
+        if (! $response->successful() || (string) $response->json('from.id') !== $pageId) {
+            return null;
+        }
+        $status = $response->json('status') ?? [];
+        foreach (['uploading_phase', 'processing_phase', 'publishing_phase'] as $phase) {
+            if (!empty($status[$phase]['error']) || !empty($status[$phase]['errors'])) {
+                return null;
+            }
+        }
+        if (($status['publishing_phase']['status'] ?? null) !== 'not_started'
+            || !empty($status['publishing_phase']['publish_status'])
+            || ($status['processing_phase']['status'] ?? null) !== 'not_started') {
+            return null;
+        }
+
+        $upload = $status['uploading_phase'] ?? [];
+        $reportedSize = $upload['source_file_size'] ?? null;
+        $reportedBytes = $upload['bytes_transfered'] ?? $upload['bytes_transferred'] ?? null;
+        $phase = $upload['status'] ?? null;
+        $video = $status['video_status'] ?? null;
+        if ($reportedSize !== null && (string) $reportedSize !== (string) $size) {
+            return null;
+        }
+        if ($reportedBytes === null) {
+            // Meta can return only the session status when no file transfer was recorded.
+            return $video === 'uploading' && $reportedSize === null
+                && in_array($phase, ['not_started','in_progress'], true) ? 0 : null;
+        }
+        if ((!is_int($reportedBytes) && !is_string($reportedBytes)) || !ctype_digit((string) $reportedBytes)) {
+            return null;
+        }
+        $offset = (int) $reportedBytes;
+        if ($offset === $size && (in_array($phase, ['complete','completed'], true) || $video === 'upload_complete')) {
+            return $size;
+        }
+
+        return $offset < $size && in_array($phase, ['not_started','in_progress'], true)
+            && in_array($video, ['uploading','processing'], true) ? $offset : null;
+    }
+
+    private function upload(MarketingChannelConnection $page, string $url, string $bytes, int $offset, array &$receipt): void
+    {
+        $response = Http::acceptJson()->withToken($page->access_token, 'OAuth')
+            ->withHeaders(['offset'=>(string) $offset, 'file_size'=>(string) $receipt['bytes']])
+            ->connectTimeout(8)->timeout(90)->withoutRedirecting()
+            ->withBody($offset === 0 ? $bytes : substr($bytes, $offset), 'application/octet-stream')->post($url);
+        $data = $this->response($response, $receipt, true);
+        if (($data['success'] ?? null) !== true) {
+            $receipt['facebook_delivery_error'] = ['kind'=>'upload_unconfirmed', 'http_status'=>$response->status()];
+            throw new \RuntimeException('Facebook did not confirm the upload');
+        }
+    }
+
     public function advance(MarketingChannelConnection $page, array &$receipt, string $file, bool $initial, callable $checkpoint): string
     {
         abort_unless(self::enabled(), 423, 'Facebook Reels publishing is disabled.');
@@ -89,14 +145,20 @@ final class MarketingFacebookReelDelivery
                 $receipt['facebook_delivery_error'] = ['kind'=>'file_read_or_integrity_error'];
                 throw new \RuntimeException('Selected video could not be read', 422);
             }
-            $uploadResponse = Http::acceptJson()->withToken($page->access_token, 'OAuth')
-                ->withHeaders(['offset'=>'0', 'file_size'=>(string) $receipt['bytes']])
-                ->connectTimeout(8)->timeout(90)->withoutRedirecting()
-                ->withBody($bytes, 'application/octet-stream')->post($upload);
-            $uploaded = $this->response($uploadResponse, $receipt, true);
-            if (($uploaded['success'] ?? null) !== true) {
-                $receipt['facebook_delivery_error'] = ['kind'=>'upload_unconfirmed', 'http_status'=>$uploadResponse->status()];
-                throw new \RuntimeException('Facebook did not confirm the upload');
+            try {
+                $this->upload($page, $upload, $bytes, 0, $receipt);
+            } catch (ConnectionException $error) {
+                // A lost response does not mean the upload failed. Read the same Meta ID before doing anything.
+                $statusResponse = $graph()->get($root.$id, $proof+['fields'=>'status,from']);
+                $offset = $this->recoveryOffset($statusResponse, (string) $page->provider_account_id, $receipt['bytes']);
+                if ($offset === null) {
+                    throw $error;
+                }
+                if ($offset < $receipt['bytes']) {
+                    $receipt['facebook_resume_offset'] = $offset;
+                    $checkpoint('upload_resume_started');
+                    $this->upload($page, $upload, $bytes, $offset, $receipt);
+                }
             }
             $checkpoint('upload_accepted');
             $checkpoint('finish_started');

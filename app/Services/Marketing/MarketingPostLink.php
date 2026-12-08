@@ -14,7 +14,7 @@ class MarketingPostLink {
   $ref=(string)($result['ref']??'');
   if($platform==='youtube'&&preg_match('/^[A-Za-z0-9_-]{11}$/D',$ref))return 'https://www.youtube.com/watch?v='.$ref;
   if($platform==='facebook'&&preg_match('/^(\d+)_(\d+)$/D',$ref,$m))return 'https://www.facebook.com/'.$m[1].'/posts/'.$m[2];
-  if($platform==='facebook'&&preg_match('/^\d+$/D',$ref))return 'https://www.facebook.com/photo.php?fbid='.$ref;
+  if($platform==='facebook'&&preg_match('/^\d+$/D',$ref))return $kind==='video'?'https://www.facebook.com/reel/'.$ref.'/':'https://www.facebook.com/photo.php?fbid='.$ref;
   if($platform==='tiktok'&&preg_match('/^\d{15,22}$/D',$ref))return 'https://www.tiktok.com/@_/'.($kind==='image'?'photo':'video').'/'.$ref;
   return null;
  }

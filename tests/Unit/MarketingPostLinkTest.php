@@ -7,6 +7,8 @@ class MarketingPostLinkTest extends TestCase {
   $s=new MarketingPostLink;
   $this->assertSame('https://www.youtube.com/watch?v=7ybeOgut2ag',$s->url('youtube',['status'=>'Published','ref'=>'7ybeOgut2ag']));
   $this->assertSame('https://www.facebook.com/123/posts/456',$s->url('facebook',['status'=>'Published','ref'=>'123_456']));
+  $this->assertSame('https://www.facebook.com/reel/654321/',$s->url('facebook',['status'=>'Published','ref'=>'654321'],'video'));
+  $this->assertSame('https://www.facebook.com/photo.php?fbid=654321',$s->url('facebook',['status'=>'Published','ref'=>'654321'],'image'));
   $this->assertSame('https://www.instagram.com/p/ABC123/',$s->url('instagram',['status'=>'Published','url'=>'https://www.instagram.com/p/ABC123/']));
   $this->assertSame('https://www.tiktok.com/@_/video/1234567890123456789',$s->url('tiktok',['status'=>'Published','ref'=>'1234567890123456789']));
   $this->assertNull($s->url('tiktok',['status'=>'Published','ref'=>'v_pub_task']));
