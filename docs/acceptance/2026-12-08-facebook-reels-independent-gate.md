@@ -1,0 +1,3 @@
+# Facebook Reels independent publishing gate
+
+Production screenshot reproduces the disabled button with Facebook Reels enabled but the unrelated TikTok/YouTube video master switch off. Preserve the existing social master gate, Facebook dedicated gate, explicit visibility and AI disclosure. Keep TikTok/YouTube gated before refresh or upload. Test red from the release commit with the shared external-video switch off, then green on both paths. No data migrations or global switch changes.

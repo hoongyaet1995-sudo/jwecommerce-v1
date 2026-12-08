@@ -13,7 +13,6 @@ final class MarketingFacebookReelDelivery
     {
         return config('marketing.facebook_reels_enabled', false)
             && config('marketing.facebook_reels_publishing_enabled', false)
-            && config('marketing.external_video_publishing_enabled', false)
             && config('marketing.social_publishing_enabled', false);
     }
 

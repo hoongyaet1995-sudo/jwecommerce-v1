@@ -5,13 +5,18 @@ use Illuminate\Support\Facades\{DB,Http,Crypt};
 use Illuminate\Validation\ValidationException;
 class MarketingVideoPublisher {
  private function invalid(string $m):never{throw ValidationException::withMessages(['publishing'=>$m]);}
- private function gate():void{abort_unless(config('marketing.external_video_publishing_enabled',false),423,'External video publishing is disabled. Your draft is retained.');}
+ private function gate(?string $platform=null):void {
+  $facebook=MarketingFacebookReelDelivery::enabled();
+  $external=(bool)config('marketing.external_video_publishing_enabled',false);
+  $enabled=match($platform){'facebook'=>$facebook,'youtube','tiktok'=>$external,null=>$facebook||$external,default=>false};
+  abort_unless($enabled,423,'Video publishing is disabled for this destination. Your draft is retained.');
+ }
  private function connection(string $id):MarketingChannelConnection {
-  $c=MarketingChannelConnection::where('merchant_key',app(MarketingPosts::class)->merchant())->findOrFail($id);if($c->state==='connected'&&$c->expires_at?->isPast())app(ExternalChannelConnections::class)->refreshForPublishing($c);$s=app(MarketingChannels::class)->summary($c);if($c->platform==='facebook'&&(!MarketingPostFormats::supports('facebook','Reel','video')||!config('marketing.social_publishing_enabled',false)||!($s['capabilities']['identity_granted']??false)||!in_array('CREATE_CONTENT',$c->tasks??[],true)))$this->invalid('Facebook Reel publishing requires a verified Page with content access. Your draft is retained.');if(!in_array($c->platform,['youtube','tiktok','facebook'],true)||$c->state!=='connected'||!($s['capabilities']['publishing_granted']??false)||($c->expires_at&&$c->expires_at->isPast()))$this->invalid('Publishing authorization is missing or expired. Enable publishing in Channels.');return $c;
+  $c=MarketingChannelConnection::where('merchant_key',app(MarketingPosts::class)->merchant())->findOrFail($id);$this->gate($c->platform);if($c->state==='connected'&&$c->expires_at?->isPast())app(ExternalChannelConnections::class)->refreshForPublishing($c);$s=app(MarketingChannels::class)->summary($c);if($c->platform==='facebook'&&(!MarketingPostFormats::supports('facebook','Reel','video')||!config('marketing.social_publishing_enabled',false)||!($s['capabilities']['identity_granted']??false)||!in_array('CREATE_CONTENT',$c->tasks??[],true)))$this->invalid('Facebook Reel publishing requires a verified Page with content access. Your draft is retained.');if(!in_array($c->platform,['youtube','tiktok','facebook'],true)||$c->state!=='connected'||!($s['capabilities']['publishing_granted']??false)||($c->expires_at&&$c->expires_at->isPast()))$this->invalid('Publishing authorization is missing or expired. Enable publishing in Channels.');return $c;
  }
  private function http($c){return Http::acceptJson()->withToken($c->access_token)->connectTimeout(8)->timeout(25)->withoutRedirecting();}
  public function creator(string $id):array {
-  $this->gate();$c=$this->connection($id);abort_unless($c->platform==='tiktok',422);try{$r=$this->http($c)->withBody('{}','application/json')->post('https://open.tiktokapis.com/v2/post/publish/creator_info/query/');$d=$r->json();}catch(\Throwable){$this->invalid('TikTok creator information is unavailable. Nothing was uploaded.');}
+  $this->gate('tiktok');$c=$this->connection($id);abort_unless($c->platform==='tiktok',422);try{$r=$this->http($c)->withBody('{}','application/json')->post('https://open.tiktokapis.com/v2/post/publish/creator_info/query/');$d=$r->json();}catch(\Throwable){$this->invalid('TikTok creator information is unavailable. Nothing was uploaded.');}
   if(!$r->successful()||($d['error']['code']??'')!=='ok'||!is_array($d['data']['privacy_level_options']??null))$this->invalid('TikTok has not allowed publishing for this creator. Review authorization.');$v=$d['data'];return array_intersect_key($v,array_flip(['creator_nickname','creator_username','privacy_level_options','comment_disabled','duet_disabled','stitch_disabled','max_video_post_duration_sec']));
  }
  public function start(int $user,array $d,?string $execution=null):array {

@@ -18,7 +18,7 @@ final class MarketingFacebookReelsTest extends TestCase
         $owner = User::factory()->create(['is_admin'=>true, 'is_super_admin'=>true]);
         $this->actingAs($owner);
         config(['marketing.post_queue_enabled'=>false, 'marketing.social_publishing_enabled'=>true,
-            'marketing.external_video_publishing_enabled'=>true, 'marketing.facebook_reels_enabled'=>true, 'marketing.facebook_reels_publishing_enabled'=>true,
+            'marketing.external_video_publishing_enabled'=>false, 'marketing.facebook_reels_enabled'=>true, 'marketing.facebook_reels_publishing_enabled'=>true,
             'services.facebook.client_id'=>'fb-fixture', 'services.facebook.client_secret'=>'app-fixture',
             'services.facebook.graph_version'=>'v25.0']);
         Http::preventStrayRequests();
