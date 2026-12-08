@@ -4,7 +4,7 @@ namespace App\Services\Marketing;
 final class MarketingPostFormats
 {
  public static function all():array { return [
-  'facebook'=>['Post'=>['image']],
+  'facebook'=>['Post'=>['image']]+(config('marketing.facebook_reels_enabled',false)?['Reel'=>['video']]:[]),
   'instagram'=>['Post'=>['image']],
   'tiktok'=>['Post'=>['image'],'Reel'=>['video']],
   'youtube'=>['Reel'=>['video']],

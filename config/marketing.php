@@ -25,7 +25,7 @@ return [
     'post_queue_enabled' => env('MARKETING_POST_QUEUE_ENABLED', false),
     'post_scheduling_enabled' => env('MARKETING_POST_SCHEDULING_ENABLED', false),
     'tiktok_photo_verified_prefix' => env('MARKETING_TIKTOK_PHOTO_VERIFIED_PREFIX', ''),
-    'external_video_publishing_enabled'=>(bool)env('MARKETING_EXTERNAL_VIDEO_PUBLISHING_ENABLED',false),
+    'facebook_reels_enabled'=>(bool)env('MARKETING_FACEBOOK_REELS_ENABLED',false),'facebook_reels_publishing_enabled'=>(bool)env('MARKETING_FACEBOOK_REELS_PUBLISHING_ENABLED',false),'external_video_publishing_enabled'=>(bool)env('MARKETING_EXTERNAL_VIDEO_PUBLISHING_ENABLED',false),
     'social_publishing_enabled'=>(bool)env('MARKETING_SOCIAL_PUBLISHING_ENABLED',false),
     'execution_enabled'=>(bool)env('MARKETING_EXECUTION_ENABLED',in_array(env('APP_ENV'),['local','testing'],true)),
     'billing'=>['enabled'=>(bool)env('MARKETING_BILLING_ENABLED',env('APP_ENV')==='local'),'pricing_verified_at'=>'2026-10-23','pricing_valid_until'=>'2026-10-30','included_daily_microusd'=>500000,'included_daily_unlimited_projects'=>array_values(array_filter(array_map('trim',explode(',',(string)env('MARKETING_INCLUDED_DAILY_UNLIMITED_PROJECTS','')))))],
