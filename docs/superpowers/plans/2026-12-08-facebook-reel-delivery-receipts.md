@@ -1,0 +1,5 @@
+# Facebook Reel delivery receipts
+
+1. In MarketingFacebookReelsTest, prove rejected URL, transport timeout and provider upload error leave different safe receipt data and no second upload. Assert an uncertain finish is distinguishable from an upload failure.
+2. In MarketingFacebookReelDelivery and MarketingVideoPublisher, preserve the last delivery checkpoint and bounded error metadata separately from the final state. Keep credentials, responses and upload URLs out of diagnostics. Do not change retry semantics or initiate new uploads.
+3. Run the Facebook Reels, video, queue, content and image publishing suites. Pause before production synchronization per AGENTS.md. Before any live verification, reconcile the existing Malay video ID and do not start another public attempt while the first is uncertain.

@@ -30,7 +30,7 @@ final class MarketingFacebookReelDelivery
         return ['privacy'=>'public', 'synthetic'=>$input['synthetic']];
     }
 
-    private function response(Response $response, array &$receipt): array
+    private function response(Response $response, array &$receipt, bool $delivery = false): array
     {
         $data = $response->json();
         if ($response->successful() && is_array($data) && !isset($data['error'])) {
@@ -38,6 +38,13 @@ final class MarketingFacebookReelDelivery
         }
         $code = (int) ($data['error']['code'] ?? 0);
         $receipt['failure_code'] = $code ? (string) $code : (string) $response->status();
+        if ($delivery) {
+            $receipt['facebook_delivery_error'] = array_filter([
+                'kind'=>'provider_response_error',
+                'http_status'=>$response->status(),
+                'provider_code'=>$code > 0 ? $code : null,
+            ], fn ($value) => $value !== null);
+        }
         if (in_array($code, [190, 200, 10], true)) {
             throw new \RuntimeException('Facebook authorization rejected', 403);
         }
@@ -61,9 +68,11 @@ final class MarketingFacebookReelDelivery
         $graph = fn () => Http::acceptJson()->withToken($page->access_token)->connectTimeout(8)->timeout(25)->withoutRedirecting();
         if ($initial) {
             $checkpoint('init_started');
-            $start = $this->response($graph()->post($edge, $proof+['upload_phase'=>'start']), $receipt);
+            $startResponse = $graph()->post($edge, $proof+['upload_phase'=>'start']);
+            $start = $this->response($startResponse, $receipt, true);
             $id = (string) ($start['video_id'] ?? '');
             if (!ctype_digit($id)) {
+                $receipt['facebook_delivery_error'] = ['kind'=>'missing_video_id', 'http_status'=>$startResponse->status()];
                 throw new \RuntimeException('Facebook did not confirm an upload session');
             }
             $receipt['video_id'] = $id;
@@ -71,26 +80,33 @@ final class MarketingFacebookReelDelivery
             $upload = (string) ($start['upload_url'] ?? '');
             $prefix = 'https://rupload.facebook.com/video-upload/';
             if ($upload !== $prefix.$id && $upload !== $prefix.$version.'/'.$id) {
+                $receipt['facebook_delivery_error'] = ['kind'=>'unexpected_upload_url'];
                 throw new \RuntimeException('Facebook upload URL not recognized');
             }
             $checkpoint('upload_started');
             $bytes = file_get_contents($file);
             if ($bytes === false || strlen($bytes) !== $receipt['bytes'] || !hash_equals($receipt['sha256'], hash('sha256', $bytes))) {
+                $receipt['facebook_delivery_error'] = ['kind'=>'file_read_or_integrity_error'];
                 throw new \RuntimeException('Selected video could not be read', 422);
             }
-            $uploaded = $this->response(Http::acceptJson()->withToken($page->access_token, 'OAuth')
+            $uploadResponse = Http::acceptJson()->withToken($page->access_token, 'OAuth')
                 ->withHeaders(['offset'=>'0', 'file_size'=>(string) $receipt['bytes']])
                 ->connectTimeout(8)->timeout(90)->withoutRedirecting()
-                ->withBody($bytes, 'application/octet-stream')->post($upload), $receipt);
+                ->withBody($bytes, 'application/octet-stream')->post($upload);
+            $uploaded = $this->response($uploadResponse, $receipt, true);
             if (($uploaded['success'] ?? null) !== true) {
+                $receipt['facebook_delivery_error'] = ['kind'=>'upload_unconfirmed', 'http_status'=>$uploadResponse->status()];
                 throw new \RuntimeException('Facebook did not confirm the upload');
             }
+            $checkpoint('upload_accepted');
             $checkpoint('finish_started');
-            $finished = $this->response($graph()->post($edge, $proof+[
+            $finishResponse = $graph()->post($edge, $proof+[
                 'upload_phase'=>'finish', 'video_id'=>$id, 'video_state'=>'PUBLISHED',
                 'description'=>$receipt['caption'], 'is_ai_generated'=>$receipt['options']['synthetic'],
-            ]), $receipt);
+            ]);
+            $finished = $this->response($finishResponse, $receipt, true);
             if (($finished['success'] ?? null) !== true) {
+                $receipt['facebook_delivery_error'] = ['kind'=>'finish_unconfirmed', 'http_status'=>$finishResponse->status()];
                 throw new \RuntimeException('Facebook did not confirm the finish request');
             }
             $receipt['finish_accepted'] = true;

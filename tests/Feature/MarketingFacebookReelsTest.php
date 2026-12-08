@@ -96,11 +96,75 @@ final class MarketingFacebookReelsTest extends TestCase
         });
         $response = $this->postJson('/admin/marketing/posts/data/publish',$post)->assertOk()
             ->assertJsonPath('post.status','Needs attention')->assertJsonPath('post.outcomes.'.$post['targets'][0].'.reason','unknown');
+        $receipt = json_decode(DB::table('marketing_post_attempts')->where('post_id', $post['id'])->value('receipt'), true);
+        $this->assertSame('finish_started', $receipt['facebook_delivery_step']);
+        $this->assertSame(
+            ['init_started', 'video_id_known', 'upload_started', 'upload_accepted', 'finish_started'],
+            array_keys($receipt['facebook_delivery_checkpoints'] ?? [])
+        );
+        $this->assertSame('transport_error', $receipt['facebook_delivery_error']['kind']);
         $post['version'] = $response->json('post.version');
         $this->postJson('/admin/marketing/posts/data/publish',$post)->assertStatus(409);
         $this->postJson('/admin/marketing/posts/data/refresh',['id'=>$post['id'],'version'=>$post['version']])
             ->assertOk()->assertJsonPath('post.status','Published');
         Http::assertSentCount(3); // Start, upload and GET; the throwing finish is not recorded.
+    }
+
+    public static function facebookReceiptFailures(): array
+    {
+        return [
+            ['bad_url', 'video_id_known', 'unexpected_upload_url', null, null],
+            ['timeout', 'upload_started', 'transport_error', null, null],
+            ['unacknowledged', 'upload_started', 'upload_unconfirmed', 200, null],
+            ['reject', 'upload_started', 'provider_response_error', 400, 6000],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('facebookReceiptFailures')]
+    public function test_facebook_reel_receipt_retains_a_safe_diagnostic_without_restarting_delivery(
+        string $case, string $checkpoint, string $category, ?int $httpStatus, ?int $providerCode
+    ): void {
+        $post = $this->fixture();
+
+        Http::fake(function ($request) use ($case) {
+            if ($request->method() === 'GET') {
+                return Http::response(['status'=>['video_status'=>'uploading']]);
+            }
+            if (str_starts_with($request->url(), 'https://rupload.facebook.com/')) {
+                return match ($case) {
+                    'timeout' => throw new \Illuminate\Http\Client\ConnectionException('sensitive-fixture'),
+                    'unacknowledged' => Http::response(['success'=>false, 'message'=>'sensitive-fixture']),
+                    default => Http::response(['error'=>['code'=>6000, 'message'=>'sensitive-fixture']], 400),
+                };
+            }
+            $this->assertSame('start', $request['upload_phase']);
+            return Http::response(['video_id'=>'654321','upload_url'=>$case === 'bad_url'
+                ? 'https://untrusted.example/sensitive-fixture' : 'https://rupload.facebook.com/video-upload/654321']);
+        });
+        $response = $this->postJson('/admin/marketing/posts/data/publish', $post)
+            ->assertOk()->assertJsonPath('post.status','Needs attention');
+        $getReceipt = fn () => json_decode(DB::table('marketing_post_attempts')
+            ->where('post_id', $post['id'])->value('receipt'), true);
+        $receipt = $getReceipt();
+        $this->assertSame($checkpoint, $receipt['facebook_delivery_step'] ?? null);
+        $this->assertSame($category, $receipt['facebook_delivery_error']['kind'] ?? null);
+        $this->assertSame($httpStatus, $receipt['facebook_delivery_error']['http_status'] ?? null);
+        $this->assertSame($providerCode, $receipt['facebook_delivery_error']['provider_code'] ?? null);
+        $this->assertStringNotContainsString('sensitive-fixture', json_encode($receipt));
+        $this->assertStringNotContainsString('PAGE-TOKEN-FIXTURE', json_encode($receipt));
+
+        if ($case === 'reject') {
+            Http::assertSentCount(2); // Provider definitively rejected the upload; no finish or automatic retry.
+            return;
+        }
+        $this->postJson('/admin/marketing/posts/data/publish',
+            array_replace($post, ['version'=>$response->json('post.version')]))->assertStatus(409);
+        if ($case === 'timeout') {
+            $this->postJson('/admin/marketing/posts/data/refresh',
+                ['id'=>$post['id'], 'version'=>$response->json('post.version')])->assertOk();
+            $this->assertSame($receipt['facebook_delivery_error'], $getReceipt()['facebook_delivery_error']);
+            Http::assertSentCount(2); // Start and GET. The timed-out upload isn't recorded by the fake.
+        }
     }
 
     public function test_facebook_reel_requires_explicit_ai_disclosure(): void
